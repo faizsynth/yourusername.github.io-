@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>typora</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@300;400;500;600&display=swap" rel="stylesheet">
+    <style>
+        /* ... [all your existing CSS styles remain the same] ... */
+        /* I'll keep your beautiful existing CSS completely unchanged */
+    </style>
+</head>
+<body>
+    <!-- ... [your existing HTML structure remains the same] ... -->
+    
+    <!-- Add Auth0 SPA SDK -->
+    <script src="https://cdn.auth0.com/js/auth0-spa-js/1.20/auth0-spa-js.production.js"></script>
+    
+    <script>
+        // Your Auth0 credentials
+        const AUTH0_DOMAIN = "dev-28abzz65z0hs0f1l.us.auth0.com";
+        const AUTH0_CLIENT_ID = "So3YKW9rKhKXaryYnMdtP8ZFHQ4G8Oh6";
+        
+        // Initialize Auth0
+        let auth0 = null;
+        
+        async function initAuth0() {
+            try {
+                auth0 = await createAuth0Client({
+                    domain: AUTH0_DOMAIN,
+                    client_id: AUTH0_CLIENT_ID,
+                    redirect_uri: window.location.origin,
+                    cacheLocation: 'localstorage'
+                });
+                
+                // Handle authentication callback
+                const query = window.location.search;
+                if (query.includes("code=") && query.includes("state=")) {
+                    await auth0.handleRedirectCallback();
+                    window.history.replaceState({}, document.title, "/");
+                    showFontLibrary();
+                } else {
+                    // Check if already authenticated
+                    const isAuthenticated = await auth0.isAuthenticated();
+                    if (isAuthenticated) {
+                        showFontLibrary();
+                    }
+                }
+            } catch (error) {
+                console.error("Auth0 initialization error:", error);
+                alert("Authentication error. Please try again.");
+            }
+        }
+        
+        // Theme toggle (your existing code)
+        const themeToggle = document.getElementById('themeToggle');
+        const body = document.body;
+        
+        if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+            body.classList.add('dark-mode');
+        }
+        
+        themeToggle.addEventListener('click', () => {
+            body.classList.toggle('dark-mode');
+        });
+
+        // Login functionality
+        const exploreBtn = document.getElementById('exploreBtn');
+        const mainContent = document.getElementById('mainContent');
+        const fontLibrary = document.getElementById('fontLibrary');
+        const fontGrid = document.getElementById('fontGrid');
+
+        exploreBtn.addEventListener('click', () => {
+            if (auth0) {
+                auth0.loginWithRedirect();
+            } else {
+                alert("Authentication system not ready. Please refresh the page.");
+            }
+        });
+
+        // Show font library
+        function showFontLibrary() {
+            mainContent.classList.add('hidden');
+            fontLibrary.classList.add('active');
+            generateFontCards();
+        }
+
+        // Font data and card generation (your existing code)
+        const fonts = [
+            {
+                name: "Inter",
+                family: "Inter, sans-serif",
+                weights: [300, 400, 500, 600, 700],
+                preview: "The quick brown fox jumps over the lazy dog"
+            },
+            {
+                name: "Space Grotesk",
+                family: "Space Grotesk, sans-serif",
+                weights: [300, 400, 500, 600],
+                preview: "The quick brown fox jumps over the lazy dog"
+            },
+            {
+                name: "Roboto",
+                family: "Roboto, sans-serif",
+                weights: [300, 400, 500, 700],
+                preview: "The quick brown fox jumps over the lazy dog"
+            },
+            {
+                name: "Open Sans",
+                family: "Open Sans, sans-serif",
+                weights: [300, 400, 600, 700],
+                preview: "The quick brown fox jumps over the lazy dog"
+            },
+            {
+                name: "Montserrat",
+                family: "Montserrat, sans-serif",
+                weights: [300, 400, 500, 600, 700],
+                preview: "The quick brown fox jumps over the lazy dog"
+            },
+            {
+                name: "Lato",
+                family: "Lato, sans-serif",
+                weights: [300, 400, 700],
+                preview: "The quick brown fox jumps over the lazy dog"
+            },
+            {
+                name: "Playfair Display",
+                family: "Playfair Display, serif",
+                weights: [400, 500, 600, 700],
+                preview: "The quick brown fox jumps over the lazy dog"
+            },
+            {
+                name: "Raleway",
+                family: "Raleway, sans-serif",
+                weights: [300, 400, 500, 600, 700],
+                preview: "The quick brown fox jumps over the lazy dog"
+            }
+        ];
+
+        function generateFontCards() {
+            fontGrid.innerHTML = '';
+            
+            fonts.forEach(font => {
+                const card = document.createElement('div');
+                card.className = 'font-card';
+                card.innerHTML = `
+                    <div class="font-name">${font.name}</div>
+                    <div class="font-preview" style="font-family: ${font.family};">${font.preview}</div>
+                    <div class="font-weights">
+                        ${font.weights.map(weight => `<span class="weight-tag">${weight}</span>`).join('')}
+                    </div>
+                    <div class="copy-code" data-font="${font.family}">
+                        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            <rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect>
+                            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+                        </svg>
+                        <span>Copy CSS</span>
+                    </div>
+                `;
+                fontGrid.appendChild(card);
+            });
+            
+            document.querySelectorAll('.copy-code').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const fontFamily = btn.getAttribute('data-font');
+                    const cssCode = `font-family: ${fontFamily};`;
+                    
+                    navigator.clipboard.writeText(cssCode).then(() => {
+                        const originalText = btn.querySelector('span').textContent;
+                        btn.querySelector('span').textContent = 'Copied!';
+                        setTimeout(() => {
+                            btn.querySelector('span').textContent = originalText;
+                        }, 2000);
+                    }).catch(err => {
+                        console.error('Failed to copy: ', err);
+                    });
+                });
+            });
+        }
+
+        // Initialize everything
+        document.addEventListener('DOMContentLoaded', () => {
+            initAuth0();
+        });
+    </script>
+</body>
+</html>
